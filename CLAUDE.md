@@ -121,6 +121,18 @@ Hallazgos: base abierta a cualquiera con la config pública (DNI, PINs, plata de
 - **Purga de DNI**: `purgarDniNochesCerradas()` (corre con admin/carga) borra `invitados.dni.dni`, `intentos.dni` y `intentos.crudo` de toda noche que no sea la activa, y marca `eventos/{id}.dniPurgado`. Quedan nombre, edad, método.
 - El cargador de la Mac al Excel (pendiente) va a tener que iniciar sesión con la cuenta del equipo.
 
+## Zebra DNI (`dni/`, 30/12/2026)
+
+App aparte de App Puerta, pedida por Manu. NO maneja ingresos (eso es de Eras): controla edad y junta mails.
+- **Seguridad**: solo escanea y ve si puede comprar o no. Sin DNI no entra nadie. Después de la primera vez funciona sin señal.
+- **Boletería**: ve lo mismo y además pide el mail (con aceptación). Si la persona ya está en la base, no se le pide.
+- **Dueños y encargados**: escanean, cargan clientes, buscan, borran, descargan el CSV para email marketing, cambian la edad mínima y manejan los autorizados.
+- **Edad mínima** editable (`dni_config/general.edadMinima`), llega en vivo a todos los celulares. **Autorizados** (`autorizados`): no llegan a la edad pero pueden comprar, pantalla ámbar. Piso fijo de 18 en `evaluar()`: un menor de 18 nunca pasa, aunque esté autorizado.
+- Colección `clientes`: `{ nombre, apellido, fechaNacimiento, mail, acepta, origen, cargadoPor, creadoEn }`. El id es apellido+nombre+nacimiento: **el número de DNI no se guarda**.
+- Cuentas de Auth: `seguridad@zebraclub.app`, `boleteria@zebraclub.app` y `base@zebraclub.app` (las crea Manu). `equipo@` no ve ninguna de estas colecciones. Reglas en `firestore.rules`; las publica Manu.
+- Sin compilación: archivos y librerías en `dni/`. Pages se publica por dos caminos (rama y Actions), por eso `vite.config.js` copia `dni/` a `dist/`.
+- El lector (`dni/dni.js`) es copia del de `index.html`: si se corrige uno, corregir el otro.
+
 ## Arquitectura actual vs. objetivo
 
 **Hoy**: un solo `index.html` con las 4 vistas, el login, el matching, el escaneo, Firestore y el service worker todos mezclados. Ese formato es la causa raíz de bugs como el de la "edad aleatoria": un cambio en una parte puede romper otra sin que se note hasta usarlo en vivo.

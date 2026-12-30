@@ -1,19 +1,60 @@
 rules_version = '2';
 
-// Zebra Club · base "zebra-puerta" (App Puerta + App Calle)
-// Solo entra la cuenta del equipo (equipo@zebraclub.app), con la que se vincula cada celular.
-// Todo lo demás (alguien que solo tiene el link o la configuración pública) queda afuera.
+// Zebra Club · base "zebra-puerta" (App Puerta + App Calle + Zebra DNI)
+// Cuatro cuentas de email/contraseña, creadas a mano en la consola:
+//   equipo@zebraclub.app     App Puerta y App Calle. Ve todo MENOS las colecciones de Zebra DNI.
+//   seguridad@zebraclub.app  Zebra DNI, seguridad. Solo lee edad mínima y autorizados.
+//   boleteria@zebraclub.app  Zebra DNI, boletería. Carga clientes y consulta de a uno; no puede listar ni borrar.
+//   base@zebraclub.app       Zebra DNI, dueños y encargados. Mails, autorizados y edad mínima.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function esEquipo() {
+    function es(mail) {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.auth.token.email == 'equipo@zebraclub.app';
+        && request.auth.token.email == mail;
+    }
+    function esBase() { return es('base@zebraclub.app'); }
+    function cargaClientes() { return esBase() || es('boleteria@zebraclub.app'); }
+
+    match /{coleccion}/{resto=**} {
+      allow read, write: if !(coleccion in ['clientes', 'autorizados', 'dni_config']) && es('equipo@zebraclub.app');
     }
 
-    match /{document=**} {
-      allow read, write: if esEquipo();
+    match /clientes/{id} {
+      allow get: if cargaClientes();
+      allow list, delete: if esBase();
+      allow create, update: if cargaClientes() && clienteValido(request.resource.data);
+    }
+
+    // Edad mínima (dni_config/general) y personas que pueden comprar sin llegar a esa edad
+    match /dni_config/general {
+      allow read: if esBase() || es('boleteria@zebraclub.app') || es('seguridad@zebraclub.app');
+      allow create, update: if esBase()
+        && request.resource.data.keys().hasOnly(['edadMinima', 'cambiadoPor', 'cambiadoEn'])
+        && request.resource.data.edadMinima is int && request.resource.data.edadMinima >= 18 && request.resource.data.edadMinima <= 99;
+    }
+    match /autorizados/{id} {
+      allow read: if esBase() || es('boleteria@zebraclub.app') || es('seguridad@zebraclub.app');
+      allow delete: if esBase();
+      allow create, update: if esBase()
+        && request.resource.data.keys().hasOnly(['nombre', 'apellido', 'fechaNacimiento', 'cargadoPor', 'creadoEn'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60
+        && request.resource.data.apellido is string && request.resource.data.apellido.size() <= 60
+        && request.resource.data.fechaNacimiento is string && request.resource.data.fechaNacimiento.size() <= 10
+        && request.resource.data.creadoEn == request.time;
+    }
+
+    function clienteValido(d) {
+      return d.keys().hasOnly(['nombre', 'apellido', 'fechaNacimiento', 'mail', 'acepta', 'origen', 'cargadoPor', 'creadoEn'])
+        && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
+        && d.apellido is string && d.apellido.size() > 0 && d.apellido.size() <= 60
+        && d.fechaNacimiento is string && d.fechaNacimiento.size() <= 10
+        && d.mail is string && d.mail.size() <= 120 && d.mail.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && d.acepta == true
+        && d.origen in ['boleteria', 'base']
+        && d.cargadoPor is string && d.cargadoPor.size() <= 40
+        && d.creadoEn == request.time;
     }
   }
 }
