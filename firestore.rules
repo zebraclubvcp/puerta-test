@@ -1,19 +1,41 @@
 rules_version = '2';
 
-// Zebra Club · base "zebra-puerta" (App Puerta + App Calle)
-// Solo entra la cuenta del equipo (equipo@zebraclub.app), con la que se vincula cada celular.
-// Todo lo demás (alguien que solo tiene el link o la configuración pública) queda afuera.
+// Zebra Club · base "zebra-puerta" (App Puerta + App Calle + Zebra DNI)
+// Tres cuentas de email/contraseña, creadas a mano en la consola:
+//   equipo@zebraclub.app     App Puerta y App Calle. Ve todo MENOS la base de clientes.
+//   boleteria@zebraclub.app  Zebra DNI, boletería. Carga clientes y consulta de a uno; no puede listar ni borrar.
+//   base@zebraclub.app       Zebra DNI, dueños y encargados. Base de clientes completa.
+// El seguridad no usa cuenta: su pantalla no lee ni guarda nada.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function esEquipo() {
+    function es(mail) {
       return request.auth != null
         && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.auth.token.email == 'equipo@zebraclub.app';
+        && request.auth.token.email == mail;
+    }
+    function esBase() { return es('base@zebraclub.app'); }
+    function cargaClientes() { return esBase() || es('boleteria@zebraclub.app'); }
+
+    match /{coleccion}/{resto=**} {
+      allow read, write: if coleccion != 'clientes' && es('equipo@zebraclub.app');
     }
 
-    match /{document=**} {
-      allow read, write: if esEquipo();
+    match /clientes/{id} {
+      allow get: if cargaClientes();
+      allow list, delete: if esBase();
+      allow create, update: if cargaClientes() && clienteValido(request.resource.data);
+    }
+    function clienteValido(d) {
+      return d.keys().hasOnly(['nombre', 'apellido', 'fechaNacimiento', 'mail', 'acepta', 'origen', 'cargadoPor', 'creadoEn'])
+        && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60
+        && d.apellido is string && d.apellido.size() > 0 && d.apellido.size() <= 60
+        && d.fechaNacimiento is string && d.fechaNacimiento.size() <= 10
+        && d.mail is string && d.mail.size() <= 120 && d.mail.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && d.acepta == true
+        && d.origen in ['boleteria', 'base']
+        && d.cargadoPor is string && d.cargadoPor.size() <= 40
+        && d.creadoEn == request.time;
     }
   }
 }
