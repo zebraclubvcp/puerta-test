@@ -36,7 +36,9 @@ input { font: 17px Onest, system-ui, sans-serif; width: 100%; min-height: 54px; 
 .aviso { color: var(--warn); }
 .ficha { background: var(--surf); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 16px; }
 .ficha .n { font: 58px/1 Bebas, sans-serif; color: var(--ok); }
-.ficha .n.no { color: var(--bad); }
+.ficha strong { display: block; font: 26px/1.1 Bebas, sans-serif; letter-spacing: .03em; color: var(--ok); }
+.ficha.no { border-color: var(--bad); } .ficha.no .n, .ficha.no strong { color: var(--bad); }
+.ficha.autorizado { border-color: var(--warn); } .ficha.autorizado .n, .ficha.autorizado strong { color: var(--warn); }
 .ficha b, .item b { display: block; overflow-wrap: anywhere; }
 .ficha small, .item small { color: var(--ink2); font-size: 14px; overflow-wrap: anywhere; }
 .total { font: 72px/1 Bebas, sans-serif; }
@@ -45,7 +47,7 @@ input { font: 17px Onest, system-ui, sans-serif; width: 100%; min-height: 54px; 
 .item button { width: auto; min-height: 44px; padding: 0 12px; font-size: 14px; flex: none; }
 /* Resultado del seguridad: pantalla entera de color para verlo de reojo */
 .res { position: fixed; inset: 0; z-index: 9; overflow: auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; color: #121212; background: var(--ok); padding: calc(28px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
-.res.no { background: var(--bad); } .res.duda { background: var(--warn); }
+.res.no { background: var(--bad); } .res.autorizado { background: var(--warn); }
 .res h1 { font-size: 56px; }
 .res .edad { font: min(56vw, 34vh)/.9 Bebas, sans-serif; margin-top: auto; }
 .res .anios { font: 30px Bebas, sans-serif; margin-bottom: auto; }

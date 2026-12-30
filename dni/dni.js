@@ -115,4 +115,23 @@ function armarCsv(clientes) {
   const filas = [...porMail.values()].map(c => [c.mail, c.nombre, c.apellido, c.fechaNacimiento, c.origen, c.cargadoPor].map(celda).join(','));
   return '\ufeff' + ['Email,Nombre,Apellido,Nacimiento,Origen,Cargado por', ...filas].join('\r\n');
 }
-export { calcularEdad, parseDni, fechaValida, personaId, mailValido, armarCsv };
+const PISO_LEGAL = 18; // por debajo de esto no hay excepción posible
+const palabras = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+/** ¿Esta persona está en la lista de autorizados? Todas las palabras cargadas tienen que estar en el
+    DNI ("Maria Perez" vale para MARIA LAURA PEREZ). Si se cargó la fecha, también tiene que coincidir. */
+function buscarAutorizado(p, autorizados) {
+  const dni = palabras(`${p.nombre || ''} ${p.apellido || ''}`);
+  return autorizados.find(a => {
+    const w = palabras(`${a.nombre} ${a.apellido}`);
+    return w.length >= 2 && w.every(x => dni.includes(x)) && (!a.fechaNacimiento || a.fechaNacimiento === p.fechaNacimiento);
+  }) || null;
+}
+/** Resultado único para seguridad, boletería y dueños: 'apto', 'autorizado' o 'no'. */
+function evaluar(p, edadMinima, autorizados) {
+  const edad = calcularEdad(p.fechaNacimiento), minima = Math.max(PISO_LEGAL, edadMinima);
+  if (edad === null || edad < PISO_LEGAL) return { estado: 'no', edad, minima, autorizado: null };
+  if (edad >= minima) return { estado: 'apto', edad, minima, autorizado: null };
+  const autorizado = buscarAutorizado(p, autorizados);
+  return { estado: autorizado ? 'autorizado' : 'no', edad, minima, autorizado };
+}
+export { PISO_LEGAL, evaluar, calcularEdad, parseDni, fechaValida, personaId, mailValido, armarCsv };

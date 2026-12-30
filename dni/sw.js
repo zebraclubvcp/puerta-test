@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que el control de edad funcione sin señal.
 // Con señal siempre se usa la última versión; lo guardado es solo respaldo.
-const CACHE = 'zebra-dni-1';
+const CACHE = 'zebra-dni-2';
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'dni.js', 'style.css', 'manifest.json', 'icon-192.png',
   'vendor/zxing_reader.js', 'vendor/zxing_reader.wasm', 'vendor/bebas.woff2', 'vendor/onest.woff2',
   'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js'];
