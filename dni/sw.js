@@ -1,7 +1,7 @@
 // Guarda la app en el celular para que el control de edad funcione sin señal.
 // Con señal siempre se usa la última versión; lo guardado es solo respaldo.
-const CACHE = 'zebra-dni-3';
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'dni.js', 'style.css', 'manifest.json', 'icono-192.png',
+const CACHE = 'zebra-dni-4';
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'dni.js', 'style.css', 'manifest.json', 'cebra-192.png',
   'vendor/zxing_reader.js', 'vendor/zxing_reader.wasm', 'vendor/bebas.woff2', 'vendor/onest.woff2',
   'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))); });
